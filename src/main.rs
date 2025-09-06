@@ -1,8 +1,9 @@
-//use::raylib::ffi;
 #![allow(unused)]
 use ::raylib::prelude::*;
 use ::std::io;
 use raylib::ffi::{CheckCollisionCircleRec, DrawCircle, RayCollision};
+
+//TODO: add player scores, first tp five wins.
 
 //TODO: zed floating pop ups.
 //HACK: use a state manager??, will allow resuming the game from the last saved progress.
@@ -25,7 +26,7 @@ struct GameState {
 
 
 struct Player {
-    //have a player have their own Paddle??
+    //TODO: have a player have their own Paddle??
     kind: PlayerType,
     name: String,
     score: i32,
@@ -37,6 +38,7 @@ impl Player {
             score: 0,
             name,
             kind,
+//use::raylib::ffi;
         }
     }
 }
@@ -95,23 +97,28 @@ impl Ball {
     fn move_ball(&mut self, velocity: &mut i32, width: i32, height: i32, l_rect: &Rectangle, r_rect: &Rectangle) {
         self.center.0 += *velocity;
         self.center.1 += self.velocity.y as i32;
-        
+
         //TODO: increment players cores respectively.
-        //FIX: ball collision detection not working properly.
+
+        //right edge collision.
         if self.center.0 >= (width - self.radius as i32) {
             self.center.0 = width - self.radius as i32;
             *velocity *= -1;
 
+        //left edge collision.
         } else if self.center.0 <= 0 {
             *velocity *= -1;
 
+        //bottom edge collision.
         } else if self.center.1 >= (height - self.radius as i32) {
             self.center.1 = height - self.radius as i32;
             self.velocity.y *= -1.0;
 
+        //top edge collision
         } else if self.center.1 <= 0 {
             self.velocity.y *= -1.0;
 
+        // paddle collisions.
         } else if check_collisions(l_rect, &self, r_rect) {
             *velocity *= -1;
         }
@@ -146,9 +153,9 @@ fn main() {
     let mut ball = Ball::create_ball(15.0, (width / 2, height / 2), (3,3));
     let mut player1 = Player::construct_player(player_name.clone(), PlayerType::Player);
     let mut computer_paddle =
-        Paddle::create_paddle(PaddleType::Computer, (10, 30), (10, height / 2));
+        Paddle::create_paddle(PaddleType::Computer, (10, 70), (10, height / 2));
 
-    let mut player1_paddle = Paddle::create_paddle(PaddleType::Player, (10,30), (width - 20, height / 2));
+    let mut player1_paddle = Paddle::create_paddle(PaddleType::Player, (10,70), (width - 20, height / 2));
 
     while !rl.window_should_close() {
         //NOTE: temporary fix below move, offlaod to struct method.
@@ -157,6 +164,7 @@ fn main() {
             //player1_paddle.move_paddle(paddle_velocity);
 
             //temporary fix. move logic below to struct method.
+            //HACK: try using an optional toggle to move_paddle to indicate moving up or down.
             player1_paddle.position.1 -= 3
 
         } else if rl.is_key_down(KeyboardKey::KEY_DOWN) && player1_paddle.position.1 <= height {
@@ -176,7 +184,12 @@ fn main() {
             Color::STEELBLUE,
         );
         ball.move_ball(&mut ball_velocity, width, height, &computer_paddle.create_rectangle(), &player1_paddle.create_rectangle());
+        
         //computer_paddle.move_paddle(velocity);
+        //NOTE: temporary fix below.
+        computer_paddle.position.1 = ball.center.1;
+
+
         d.clear_background(Color::BLACK);
         draw_scene(&mut d, height, width, &ball, &computer_paddle, &player1_paddle);
     
